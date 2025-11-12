@@ -35,6 +35,8 @@ local s = 0
     for row in db:nrows ("SELECT * FROM highscore2") do
 		s = s + 1
     end
+     --local command = "UPDATE highscore2 SET hscore = " .. 0 .. ";"
+     --db:exec(command)
     
    print("TABLES " .. tostring( s ) )
     

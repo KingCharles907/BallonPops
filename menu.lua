@@ -20,7 +20,8 @@ local blink
 local lastTime = system.getTimer()
 local istouchable = false
 local isVisible = true
-
+local level = 0
+local levelincrement = 100
 math.randomseed(os.time())
 
 local function updateDatabase( )
@@ -33,10 +34,11 @@ local function updateDatabase( )
         i = row.hscore
         --print( "highscore = " .. tostring(i))
         s = s + 1
-        if (i < scorenumber) then
+        if (i < scorenumber / levelincrement) then
             print( "new highscore = " .. tostring(i))
+            level = level + 1
             --hhscore.text = scorenumber
-            local command = "UPDATE highscore2 SET hscore = " .. scorenumber .. ";"
+            local command = "UPDATE highscore2 SET hscore = " .. level .. ";"
             db:exec(command)
             --timer.performWithDelay( 200, toggleVisibility, 6 )
     
@@ -69,10 +71,10 @@ function scene:create( event )
     background:scale( 0.4,0.69)
 
    
-    
     score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", display.actualContentWidth * 0.20 )
     score:setFillColor( 0,255,0)
     score.alpha = 0
+    highscoretext = display.newText('highest Levels : ' .. i ,display.actualContentWidth * 0.26, display.actualContentHeight * 0.90, "pixelgame.otf", display.actualContentWidth * 0.08 )
     title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 40, "pixelgame.otf", display.actualContentWidth * 0.20 )
     title:setFillColor( 0,255,0)
 
@@ -285,6 +287,7 @@ function gameLoop()
         end
     end
     score.text = scorenumber .. ''
+    highscoretext.text = 'highest level : ' .. level
     updateDatabase()
 end
 ---------------------------------------------------------------------------------------------------------------------
