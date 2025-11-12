@@ -6,7 +6,7 @@ local sheetInfo = require("assets")
 local sheetInfo2 = require("assetstwo")
 local sheetInfo3 = require("assetsthree")
 
-math.randomseed(os.time())
+
 
 local background
 local ballons = {}
@@ -17,7 +17,11 @@ local popthree = audio.loadSound( "popthree.mp3")
 local soundboard = {popone, poptwo, popthree}
 local scorenumber = 0
 local blink
+local lastTime = system.getTimer()
 local istouchable = false
+local isVisible = true
+
+math.randomseed(os.time())
 
 local function updateDatabase( )
     -- body
@@ -40,12 +44,10 @@ local function updateDatabase( )
     end
     db:close( )
 end
-function cancelT()
-    
-end
--- The 'create' function is called when the scene is first loaded
+
 function scene:create( event )
     local sceneGroup = self.view
+    updateDatabase()
     
     bgImgSheet = graphics.newImageSheet( "assets.png", sheetInfo:getSheet() )
     bgImgSheet3 = graphics.newImageSheet("assetsthree.png", sheetInfo3:getSheet())
@@ -67,11 +69,7 @@ function scene:create( event )
     background:scale( 0.4,0.69)
 
    
-
-
-
-
-    updateDatabase()
+    
     score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", display.actualContentWidth * 0.20 )
     score:setFillColor( 0,255,0)
     score.alpha = 0
@@ -158,8 +156,6 @@ function scene:create( event )
     sceneGroup:insert( uiGroup )
     
     backGroup:insert(background)
-    --uiGroup:insert(panel)
-    -- Insert into the scene's view group
 end
 local function tapListener( event )
  
@@ -167,14 +163,12 @@ local function tapListener( event )
     if (event.target ~= nil) then
         print( "Object tapped: " .. tostring(event.target.id) )
        
-         
-          -- "event.target" is the tapped object
     end
     
     return true
 end
 
-local isVisible = true
+
 local function toggleVisibility()
     if isVisible then
         hhscore.alpha = 0
@@ -249,7 +243,7 @@ end
 
 
 
-lastTime = system.getTimer()
+
 local function getDeltaTimeInSeconds()
     local currentTime = system.getTimer() -- Get current game time in milliseconds
     local deltaTimeMilliseconds = currentTime - lastTime -- Calculate difference
@@ -278,8 +272,7 @@ function gameLoop()
 
    local tDelta = getDeltaTimeInSeconds()
 
-
-    for i=1,#ballons, 1 do
+   for i=1,#ballons, 1 do
         if (ballons[i] ~= nil) then
                 ballons[i].y = ballons[i].y -  (ballons[i].yVel * tDelta)
         end
