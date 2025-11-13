@@ -21,36 +21,31 @@ local lastTime = system.getTimer()
 local istouchable = false
 local isVisible = true
 local level = 0
-local levelincrement = 100
+local levelincrement = 50
+local i = 0
 math.randomseed(os.time())
-
-local function updateDatabase( )
+local function getHighScore()
     -- body
     local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
     local db = sqlite3.open(path)
-    i = 0
     local s = 0
-    for row in db:nrows ("SELECT * FROM highscore2") do
+     for row in db:nrows ("SELECT * FROM highscore2") do
         i = row.hscore
-        --print( "highscore = " .. tostring(i))
         s = s + 1
-        if (i < scorenumber / levelincrement) then
-            print( "new highscore = " .. tostring(i))
-            level = level + 1
-            --hhscore.text = scorenumber
-            local command = "UPDATE highscore2 SET hscore = " .. level .. ";"
-            db:exec(command)
-            --timer.performWithDelay( 200, toggleVisibility, 6 )
-    
-        end
     end
+     db:close( )
+     return i
+end
+function updateDatabase( )
+    local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
+    local db = sqlite3.open(path)
+    local command = "UPDATE highscore2 SET hscore = " .. i .. ";"
+    db:exec(command)
     db:close( )
 end
 
 function scene:create( event )
     local sceneGroup = self.view
-    updateDatabase()
-    
     bgImgSheet = graphics.newImageSheet( "assets.png", sheetInfo:getSheet() )
     bgImgSheet3 = graphics.newImageSheet("assetsthree.png", sheetInfo3:getSheet())
     
@@ -74,9 +69,9 @@ function scene:create( event )
     score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", display.actualContentWidth * 0.20 )
     score:setFillColor( 0,255,0)
     score.alpha = 0
-    highscoretext = display.newText('highest Levels : ' .. i ,display.actualContentWidth * 0.26, display.actualContentHeight * 0.90, "pixelgame.otf", display.actualContentWidth * 0.08 )
-    title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 40, "pixelgame.otf", display.actualContentWidth * 0.20 )
-    title:setFillColor( 0,255,0)
+    highscoretext = display.newText('highest Level : ' .. getHighScore() ,display.actualContentWidth * 0.26, display.actualContentHeight * 0.90, "pixelgame.otf", display.actualContentWidth * 0.08 )
+    title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 45, "ZeroCool.otf", display.actualContentWidth * 0.15 )
+    title:setFillColor( 0,0,255)
 
     --hhscore = display.newText('highscore : ' .. i,display.actualContentWidth * 0.50, -50, "pixelgame.otf", display.actualContentWidth * 0.10 )
     --hhscore:setFillColor( 0,255,0)
@@ -141,6 +136,13 @@ function scene:create( event )
                 score.alpha = 1
                 event.target.alpha = 0
                 title.alpha = 0
+                if (i == 0) then
+                    level = level + 1
+                    i = level
+                    updateDatabase()
+                    highscoretext.text = 'highest level : ' .. i
+                timer.performWithDelay( 200, toggleVisibility, 6 )
+            end
             end
         end
     })
@@ -158,6 +160,7 @@ function scene:create( event )
     sceneGroup:insert( uiGroup )
     
     backGroup:insert(background)
+
 end
 local function tapListener( event )
  
@@ -170,14 +173,16 @@ local function tapListener( event )
     return true
 end
 
-
+------------------------------------------------------------------------------------------------
 local function toggleVisibility()
     if isVisible then
-        hhscore.alpha = 0
+        highscoretext.alpha = 0
+        isVisible = false
     else
-        hhscore.alpha = 1
+        highscoretext.alpha = 1
+        isVisible = true
+
     end
-    isVisible = not isVisible
 end
 local function onObjectTouch( event )
     if ( event.phase == "began" ) then
@@ -185,6 +190,15 @@ local function onObjectTouch( event )
              print( "Touch event began on: " .. event.target.id )
             event.target.popped = true
             scorenumber = scorenumber + 1
+            
+            if (scorenumber % levelincrement == 0) then
+                level = level + 1
+                i = level
+                levelincrement = levelincrement + (50 * level)
+                updateDatabase()
+                highscoretext.text = 'highest level : ' .. i
+                timer.performWithDelay( 200, toggleVisibility, 6 )
+            end
             event.target:play( )
             audio.play(soundboard[math.random(1,3)])
         local t = timer.performWithDelay( 1000, deleteBallons, 1 )
@@ -287,8 +301,8 @@ function gameLoop()
         end
     end
     score.text = scorenumber .. ''
-    highscoretext.text = 'highest level : ' .. level
-    updateDatabase()
+   
+    
 end
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -304,9 +318,6 @@ function scene:show( event )
         Runtime:addEventListener( "enterFrame", gameLoop )
         --Runtime:addEventListener( 'tap', tapListener)
         local t = timer.performWithDelay( 1200, makeBallon, -1 )
-        --timer.performWithDelay( 5000, cancelT(), 1 )
-       -- blink = transition.blink( hhscore, {time=1000, iterations=5})
-       
     end
 end
 
