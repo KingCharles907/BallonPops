@@ -331,6 +331,10 @@ function scene:hide( event )
         -- Called when the scene is about to go off screen
     elseif phase == "did" then
         -- Called when the scene is now off screen
+        timer.cancellAll()
+        sceneGroup:removeSelf( )
+        composer.gotoScene("menu")
+
     end
 end
 
