@@ -194,10 +194,12 @@ local function onObjectTouch( event )
             if (scorenumber % levelincrement == 0) then
                 level = level + 1
                 i = level
-                levelincrement = levelincrement + (50 * level)
-                updateDatabase()
-                highscoretext.text = 'highest level : ' .. i
-                timer.performWithDelay( 200, toggleVisibility, 6 )
+                levelincrement = levelincrement + 100
+                if (level > i) then
+                    updateDatabase()
+                    highscoretext.text = 'highest level : ' .. i
+                    timer.performWithDelay( 200, toggleVisibility, 6 )
+                end
             end
             event.target:play( )
             audio.play(soundboard[math.random(1,3)])
