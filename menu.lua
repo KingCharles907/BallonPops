@@ -36,12 +36,13 @@ local function getHighScore()
      db:close( )
      return i
 end
-function updateDatabase( )
+function updateDatabase()
     local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
     local db = sqlite3.open(path)
     local command = "UPDATE highscore2 SET hscore = " .. i .. ";"
     db:exec(command)
     db:close( )
+    highscoretext.text = 'highest level : ' .. i
 end
 
 function scene:create( event )
@@ -190,16 +191,24 @@ local function onObjectTouch( event )
              print( "Touch event began on: " .. event.target.id )
             event.target.popped = true
             scorenumber = scorenumber + 1
-            
-            if (scorenumber % levelincrement == 0) then
+            if (scorenumber % 20 == 0) then
                 level = level + 1
-                i = level
-                levelincrement = levelincrement + 100
                 if (level > i) then
+                    i = level
                     updateDatabase()
-                    highscoretext.text = 'highest level : ' .. i
                     timer.performWithDelay( 200, toggleVisibility, 6 )
+
                 end
+                if(level > i) then
+                   
+                end
+                
+                
+            end
+            --updateDatabase()
+            --timer.performWithDelay( 200, toggleVisibility, 6 )
+            if (scorenumber) then
+                
             end
             event.target:play( )
             audio.play(soundboard[math.random(1,3)])
