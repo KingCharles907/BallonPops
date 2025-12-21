@@ -12,15 +12,14 @@ local composer = require( "composer" )
  
 local scene = composer.newScene()
 local tPrevious = system.getTimer()
-
 local startupsound = audio.loadSound( "startupsound.mp3")
-
 local sqlite3 = require("sqlite3")
 local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
 local db = sqlite3.open(path)
-db:exec[[CREATE TABLE IF NOT EXISTS highscore2(hscore INTEGER);]]
 local i = 0
 local s = 0
+db:exec[[CREATE TABLE IF NOT EXISTS highscore2(hscore INTEGER);]]
+
 	
 	--get the number of row in database
 	for row in db:nrows ("SELECT * FROM highscore2") do
@@ -47,7 +46,7 @@ db:close( )
 local function loadgraphicsandsound()
 	
 	intro = display.newText("BitHouse",display.actualContentWidth * 0.50, 250, "pixelgame.otf", display.actualContentWidth * 0.20 )
-	intro:setFillColor( 0,255,0)
+	intro:setFillColor( 255,255,255)
 	audio.play(startupsound)
 	
 end
