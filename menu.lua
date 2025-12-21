@@ -5,25 +5,27 @@ local sqlite3 = require("sqlite3")
 local sheetInfo = require("assets")
 local sheetInfo2 = require("assetstwo")
 local sheetInfo3 = require("assetsthree")
-
-
-
-local background
-local ballons = {}
 local sequences = {'purple-balloon', 'green-balloon', 'yellow-balloon'}
 local popone = audio.loadSound( "popone.mp3")
 local poptwo = audio.loadSound( "poptwo.mp3")
 local popthree = audio.loadSound( "popthree.mp3")
+local background
+local ballons = {}
 local soundboard = {popone, poptwo, popthree}
 local scorenumber = 0
 local blink
-local lastTime = system.getTimer()
+
 local istouchable = false
 local isVisible = true
 local level = 0
 local levelincrement = 50
 local i = 0
+local lastTime = system.getTimer()
 math.randomseed(os.time())
+
+
+
+--This function is gets the highscore from SQL database 
 local function getHighScore()
     -- body
     local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
@@ -36,6 +38,7 @@ local function getHighScore()
      db:close( )
      return i
 end
+--This funtction updates new highscore in database
 function updateDatabase()
     local path = system.pathForFile(("dataScores.db"), system.DocumentsDirectory)
     local db = sqlite3.open(path)
@@ -67,15 +70,12 @@ function scene:create( event )
     background:scale( 0.4,0.69)
 
    
-    score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", display.actualContentWidth * 0.20 )
-    score:setFillColor( 0,255,0)
+    score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", 50 )
+    score:setFillColor( 255,255,255)
     score.alpha = 0
-    highscoretext = display.newText('highest Level : ' .. getHighScore() ,display.actualContentWidth * 0.26, display.actualContentHeight * 0.90, "pixelgame.otf", display.actualContentWidth * 0.08 )
-    title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 45, "ZeroCool.otf", display.actualContentWidth * 0.15 )
+    highscoretext = display.newText('highest Level : ' .. getHighScore() ,display.contentWidth * 0.269, 550, "pixelgame.otf", display.actualContentWidth * 0.08 )
+    title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 50, "ZeroCool.otf", 50)
     title:setFillColor( 0,0,255)
-
-    --hhscore = display.newText('highscore : ' .. i,display.actualContentWidth * 0.50, -50, "pixelgame.otf", display.actualContentWidth * 0.10 )
-    --hhscore:setFillColor( 0,255,0)
 
     bgImgSheet2 = graphics.newImageSheet( "assetstwo.png", sheetInfo2:getSheet() )
 
@@ -134,33 +134,36 @@ function scene:create( event )
             if event.phase == "ended" then
                 print("Button pressed!")
                 istouchable = true
-                score.alpha = 1
-                event.target.alpha = 0
+                
+                transition.fadeIn( score, { time=500 } )
+                transition.fadeOut( event.target, { time=500 } )
+                transition.fadeOut( title, { time=500 } )
+
                 title.alpha = 0
                 if (i == 0) then
                     level = level + 1
                     i = level
                     updateDatabase()
                     highscoretext.text = 'highest level : ' .. i
-                timer.performWithDelay( 200, toggleVisibility, 6 )
-            end
+                end
             end
         end
     })
     playbutton.x = display.contentCenterX
-    playbutton.y = display.actualContentHeight * 0.60
-
+    playbutton.y = 300
     
     backGroup = display.newGroup()  -- Display group for the background image
+    backGroup:insert(background)
     sceneGroup:insert( backGroup )  -- Insert into the scene's view group
- 
     mainGroup = display.newGroup()  -- Display group for the ship, asteroids, lasers, etc.
     sceneGroup:insert( mainGroup )  -- Insert into the scene's view group
- 
     uiGroup = display.newGroup()    -- Display group for UI objects like the score
+    uiGroup:insert( playbutton)
+    uiGroup:insert( highscoretext )
+    uiGroup:insert(score)
     sceneGroup:insert( uiGroup )
     
-    backGroup:insert(background)
+    
 
 end
 local function tapListener( event )
@@ -175,6 +178,7 @@ local function tapListener( event )
 end
 
 ------------------------------------------------------------------------------------------------
+--This function lets the highscore text blink when new highscore is made
 local function toggleVisibility()
     if isVisible then
         highscoretext.alpha = 0
@@ -185,6 +189,8 @@ local function toggleVisibility()
 
     end
 end
+
+--This function listens for touch events
 local function onObjectTouch( event )
     if ( event.phase == "began" ) then
         if (istouchable == true) then
@@ -261,14 +267,11 @@ local function spriteListener( event )
     local thisSprite = event.target  -- "event.target" references the sprite
  
     if ( event.phase == "ended" ) then
-       --event.target:translate( 0, 1000 )
        print( 'end' )
     end
 end
 
-
-
-
+--This function returns delta time 
 local function getDeltaTimeInSeconds()
     local currentTime = system.getTimer() -- Get current game time in milliseconds
     local deltaTimeMilliseconds = currentTime - lastTime -- Calculate difference
@@ -277,8 +280,7 @@ local function getDeltaTimeInSeconds()
 end
 
 
-
-
+-- This function deletes ballons from memory when they are off the screen
 function deleteBallons()
     for i=1,#ballons, 1 do
         if (ballons[i] ~= nil) then
@@ -325,8 +327,9 @@ function scene:show( event )
         -- Called when the scene is now fully visible
         Runtime:addEventListener( 'sprite', spriteListener )
         Runtime:addEventListener( "enterFrame", gameLoop )
-        --Runtime:addEventListener( 'tap', tapListener)
-        local t = timer.performWithDelay( 1200, makeBallon, -1 )
+
+        -- spawn a new ballon every 1.2 seconds
+        local t = timer.performWithDelay( 1200, makeBallon, -1 ) 
     end
 end
 
@@ -334,16 +337,12 @@ end
 function scene:hide( event )
     local sceneGroup = self.view
     local phase = event.phase
-    
-
     if phase == "will" then
         -- Called when the scene is about to go off screen
     elseif phase == "did" then
         -- Called when the scene is now off screen
         timer.cancellAll()
         sceneGroup:removeSelf( )
-        composer.gotoScene("menu")
-
     end
 end
 
@@ -352,6 +351,8 @@ function scene:destroy( event )
     local sceneGroup = self.view
 
     -- Clean up any event listeners or timers here
+    Runtime:removeEventListener( 'sprite', spriteListener )
+    Runtime:removeEventListener( "enterFrame", gameLoop )
 end
 
 -- Listener setup
