@@ -13,6 +13,8 @@ settings =
 		supported = { "portrait", },
 	},
 
+
+
 	--
 	-- Android section
 	--
@@ -22,6 +24,9 @@ settings =
 		{
 			"android.permission.INTERNET",
 		},
+
+		 minSdkVersion = "21"
+
 	},
 
 	--
