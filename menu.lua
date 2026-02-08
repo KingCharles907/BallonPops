@@ -197,18 +197,7 @@ local function onObjectTouch( event )
              print( "Touch event began on: " .. event.target.id )
             event.target.popped = true
             scorenumber = scorenumber + 1
-            if (scorenumber % levelincrement == 0) then
-                level = level + 1
-                if (level > i) then
-                    i = level
-                    updateDatabase()
-                    timer.performWithDelay( 200, toggleVisibility, 6 )
-                    levelincrement = level + 50
-                end
-                
-                
-                
-            end
+            updateDatabase()
             --updateDatabase()
             --timer.performWithDelay( 200, toggleVisibility, 6 )
             if (scorenumber) then
