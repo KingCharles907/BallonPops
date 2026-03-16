@@ -1,3 +1,4 @@
+
 local widget = require("widget")
 local composer = require( "composer" )
 local scene = composer.newScene()
@@ -71,9 +72,11 @@ function scene:create( event )
 
    
     score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", 50 )
+
     score:setFillColor( 255,255,255)
     score.alpha = 0
     highscoretext = display.newText('highest Level : ' .. getHighScore() ,display.contentWidth * 0.269, 550, "pixelgame.otf", display.actualContentWidth * 0.08 )
+    highscoretext.alpha = 0
     title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 50, "ZeroCool.otf", 50)
     title:setFillColor( 0,0,255)
 
@@ -144,7 +147,7 @@ function scene:create( event )
                     level = level + 1
                     i = level
                     updateDatabase()
-                    highscoretext.text = 'highest level : ' .. i
+                    highscoretext.text = 'highest level : ' .. scorenumber
                 end
             end
         end
@@ -200,9 +203,6 @@ local function onObjectTouch( event )
             updateDatabase()
             --updateDatabase()
             --timer.performWithDelay( 200, toggleVisibility, 6 )
-            if (scorenumber) then
-                
-            end
             event.target:play( )
             audio.play(soundboard[math.random(1,3)])
         local t = timer.performWithDelay( 1000, deleteBallons, 1 )
