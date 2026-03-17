@@ -51,13 +51,13 @@ end
 
 function scene:create( event )
     local sceneGroup = self.view
-    bgImgSheet = graphics.newImageSheet( "assets.png", sheetInfo:getSheet() )
-    bgImgSheet3 = graphics.newImageSheet("assetsthree.png", sheetInfo3:getSheet())
-    
+    bgImgSheet = graphics.newImageSheet('assets.png', sheetInfo:getSheet() )
+
+   
     local framesNumbers = sheetInfo:getAnimation("red-balloon");
     
 
-    --bgImgSheet2 = graphics.newImageSheet( "assetstwo.png", sheetInfo2:getSheet() )
+    bgImgSheet2 = graphics.newImageSheet( "assetstwo.png", sheetInfo2:getSheet() )
     local framesNumbers1 = sheetInfo2:getAnimation("purple-balloon");
     local framesNumbers2 = sheetInfo2:getAnimation("green-balloon");
     local framesNumbers3 = sheetInfo2:getAnimation("yellow-balloon");
@@ -80,7 +80,7 @@ function scene:create( event )
     title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 50, "ZeroCool.otf", 50)
     title:setFillColor( 0,0,255)
 
-    bgImgSheet2 = graphics.newImageSheet( "assetstwo.png", sheetInfo2:getSheet() )
+    bgImgSheet3 = graphics.newImageSheet( "assetsthree.png", sheetInfo3:getSheet() )
 
     sequenceData = {
        {
@@ -126,13 +126,14 @@ function scene:create( event )
         end                    -- speed (milliseconds for the complete sequence)
       },
       
-    }
+    } 
+    --FIXME
     local playbutton = widget.newButton({
         width = 100,
         height = 50,
         sheet = bgImgSheet3,
-        defaultFrame = 3, -- Index of the default frame in the image sheet
-        overFrame = 4,    -- Index of the pressed frame in the image sheet
+        defaultFrame = 1, -- Index of the default frame in the image sheet
+        overFrame = 2,    -- Index of the pressed frame in the image sheet
         onEvent = function(event)
             if event.phase == "ended" then
                 print("Button pressed!")
@@ -151,7 +152,7 @@ function scene:create( event )
                 end
             end
         end
-    })
+   })
     playbutton.x = display.contentCenterX
     playbutton.y = 300
     
