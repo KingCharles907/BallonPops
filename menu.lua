@@ -46,7 +46,7 @@ function updateDatabase()
     local command = "UPDATE highscore2 SET hscore = " .. i .. ";"
     db:exec(command)
     db:close( )
-    highscoretext.text = 'highest level : ' .. i
+    --highscoretext.text = 'highest level : ' .. h
 end
 
 function scene:create( event )
@@ -69,14 +69,16 @@ function scene:create( event )
     background.y = display.contentCenterY
     background.id = 'bg'
     background:scale( 0.4,0.69)
+    background.alpha = 0.8
 
    
     score = display.newText(scorenumber,display.actualContentWidth * 0.50, 25, "pixelgame.otf", 50 )
+    score.alpha = 0.7
 
     score:setFillColor( 255,255,255)
     score.alpha = 0
-    highscoretext = display.newText('highest Level : ' .. getHighScore() ,display.contentWidth * 0.269, 550, "pixelgame.otf", display.actualContentWidth * 0.08 )
-    highscoretext.alpha = 0
+    highscoretext = display.newText('high score : ' .. getHighScore() ,display.contentWidth * 0.269, 550, "pixelgame.otf", display.actualContentWidth * 0.08 )
+    highscoretext.alpha = 0.5
     title = display.newText("Ballon Pop",display.actualContentWidth * 0.50, 50, "ZeroCool.otf", 50)
     title:setFillColor( 0,0,255)
 
@@ -148,7 +150,7 @@ function scene:create( event )
                     level = level + 1
                     i = level
                     updateDatabase()
-                    highscoretext.text = 'highest level : ' .. scorenumber
+                    highscoretext.text = 'highs core : ' .. scorenumber
                 end
             end
         end
@@ -202,8 +204,6 @@ local function onObjectTouch( event )
             event.target.popped = true
             scorenumber = scorenumber + 1
             updateDatabase()
-            --updateDatabase()
-            --timer.performWithDelay( 200, toggleVisibility, 6 )
             event.target:play( )
             audio.play(soundboard[math.random(1,3)])
         local t = timer.performWithDelay( 1000, deleteBallons, 1 )
@@ -302,13 +302,17 @@ function gameLoop()
         end
     end
     score.text = scorenumber .. ''
+     if (scorenumber > getHighScore()) then
+        i = scorenumber
+        updateDatabase()            
+     end
    
     
 end
 ---------------------------------------------------------------------------------------------------------------------
 
 -- The 'show' function is called when the scene is brought to the foreground.
-function scene:show( event )
+function scene:show( event ) 
     local sceneGroup = self.view
     local phase = event.phase
     if phase == "will" then
@@ -333,6 +337,7 @@ function scene:hide( event )
         -- Called when the scene is now off screen
         timer.cancellAll()
         sceneGroup:removeSelf( )
+       
     end
 end
 
