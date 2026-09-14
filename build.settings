@@ -1,62 +1,76 @@
---
--- For more information on build.settings, see the Project Build Settings guide at:
--- https://docs.coronalabs.com/guide/distribution/buildSettings
---
 
 settings =
 {
-	orientation =
-	{
-		-- Supported values for orientation:
-		-- portrait, portraitUpsideDown, landscapeLeft, landscapeRight
-		default = "portrait",
-		supported = { "portrait", },
-	},
+    ----------------------------------------------------------------------------
+    -- ORIENTATION
+    ----------------------------------------------------------------------------
+    orientation =
+    {
+        default = "portrait",
 
+        supported =
+        {
+            "portrait",
+        },
+    },
 
+    ----------------------------------------------------------------------------
+    -- ANDROID
+    ----------------------------------------------------------------------------
+    android =
+    {
+        minSdkVersion = "21",
 
-	--
-	-- Android section
-	--
-	android =
-	{
-		usesPermissions =
-		{
-			"android.permission.INTERNET",
-		},
+        usesPermissions =
+        {
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+        },
 
-		 minSdkVersion = "21"
+        -- Google Play Games Services numeric Game ID
+        googlePlayGamesAppId = "7653988663",
+    },
 
-	},
+    ----------------------------------------------------------------------------
+    -- IOS
+    ----------------------------------------------------------------------------
+    iphone =
+    {
+        xcassets = "Images.xcassets",
 
-	--
-	-- iOS section
-	--
-	iphone =
-	{
-		xcassets = "Images.xcassets",
-		plist =
-		{
-			UIStatusBarHidden = false,
-			UILaunchStoryboardName = "LaunchScreen",
-		},
-	},
+        plist =
+        {
+            UIStatusBarHidden = false,
+            UILaunchStoryboardName = "LaunchScreen",
+        },
+    },
 
-	--
-	-- Plugins section
-	--
-	plugins =
-	{
+    ----------------------------------------------------------------------------
+    -- PLUGINS
+    ----------------------------------------------------------------------------
+    plugins =
+    {
+        ["plugin.gpgs.v3"] =
+        {
+            publisherId = "com.solar2d",
+        },
+    },
 
-	},
+    ----------------------------------------------------------------------------
+    -- EXCLUDED FILES
+    ----------------------------------------------------------------------------
+    excludeFiles =
+    {
+        all =
+        {
+            "Icon.png",
+            "Icon-*dpi.png",
+            "Images.xcassets",
+        },
 
-	--
-	-- Project section
-	--
-	excludeFiles =
-	{
-		-- Exclude unnecessary files for each platform
-		all = { "Icon.png", "Icon-*dpi.png", "Images.xcassets", },
-		android = { "LaunchScreen.storyboardc", },
-	},
+        android =
+        {
+            "LaunchScreen.storyboardc",
+        },
+    },
 }
