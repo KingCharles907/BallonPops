@@ -4,72 +4,11 @@ local scene = composer.newScene()
 local sqlite3 = require("sqlite3") 
 local LEADERBOARD_ID = "CggIt7LawRwQAhAN" 
 
--- =============================================================================
--- GOOGLE PLAY GAME SERVICES (CRASH-PROOF SIMULATOR BYPASS OVERRIDE)
--- =============================================================================
-local isSimulator = (system.getInfo("environment") == "simulator")
-local gpgs
-
-if isSimulator then
-    print("--- SIMULATOR: Google Play Games Services is mocked ---")
-    gpgs = {
-        init = function()
-            return true
-        end,
-        login = function(params)
-            if params and params.listener then
-                params.listener({
-                    name = "login",
-                    isError = false,
-                    isConnected = false
-                })
-            end
-        end,
-        isConnected = function(listener)
-            if listener then
-                listener({
-                    name = "isConnected",
-                    isError = false,
-                    isConnected = false
-                })
-            end
-            return false
-        end,
-        leaderboards = {
-            submit = function(params)
-                print("[GPGS MOCK] Score not sent: " .. tostring(params.score))
-                if params.listener then
-                    params.listener({
-                        name = "submit",
-                        isError = false
-                    })
-                end
-            end,
-            show = function(params)
-                print("[GPGS MOCK] Native leaderboard UI is unavailable in Simulator")
-                if params and params.listener then
-                    params.listener({
-                        name = "show",
-                        isError = false
-                    })
-                end
-            end
-        }
-    }
-else
-    local loaded, pluginOrError = pcall(require, "plugin.gpgs.v3")
-    if not loaded then
-        error(
-            "Unable to load plugin.gpgs.v3. Check build.settings. Details: "
-            .. tostring(pluginOrError)
-        )
-    end
-    gpgs = pluginOrError
-end
+-- main.lua owns initialization. Local play works without the Android plugin.
+local gpgs = composer.getVariable("playGames")
 local score, highscoretext, title, mainGroup, sequenceData
 local retryButton 
 
-local submitScoreToGooglePlay 
 local sheetInfo = require("assets") 
 local sheetInfo2 = require("assetstwo") 
 local sheetInfo3 = require("assetsthree") 
@@ -82,20 +21,15 @@ local popthree = audio.loadSound("popthree.mp3")
 local background 
 local ballons = {} 
 local soundboard = {popone, poptwo, popthree} 
-local scorenumber = 0 
 local blink 
-local istouchable = false 
 local isVisible = true 
-local level = 0 
 local levelincrement = 50 
 local highScoreVal = 0 
 local lastTime = system.getTimer() 
-local scorenumber = 0
 local comboCount = 0
 local comboMultiplier = 1
 local lastPopTime = 0
 local comboTimeout = 2000 -- Time in milliseconds before combo resets
-local nextMilestone = 100 
 local scorenumber = 0
 local istouchable = false
 local gameOverTimer -- Tracks our 5-second countdown
@@ -129,13 +63,10 @@ local function submitConnectedScore(scoreToSubmit)
 end
 
 local function submitScoreToGooglePlay(scoreToSubmit)
-    if isSimulator then
-        print("[GPGS] Simulator: skipping real score submission")
-        return
-    end
+    if not gpgs or scoreToSubmit <= 0 then return end
 
     gpgs.isConnected(function(event)
-        if event and event.isConnected then
+        if event and not event.isError and event.isConnected then
             submitConnectedScore(scoreToSubmit)
         else
             print("[GPGS] Score not submitted because the player is not connected")
@@ -144,8 +75,8 @@ local function submitScoreToGooglePlay(scoreToSubmit)
 end
 
 local function showLeaderboardOverlay()
-    if isSimulator then
-        print("[GPGS] Simulator: leaderboard UI is unavailable")
+    if not gpgs then
+        native.showAlert("Leaderboards", "Google Play Games is unavailable on this device.", { "OK" })
         return
     end
 
@@ -187,35 +118,6 @@ local function showLeaderboardOverlay()
     end)
 end
 
-local function initializeGooglePlayGames()
-    if isSimulator then
-        print("[GPGS] Initialization skipped in Simulator")
-        return
-    end
-
-    if gpgs.enableDebug then
-        gpgs.enableDebug()
-    end
-
-    local initialized = gpgs.init()
-    print("[GPGS] init returned:", tostring(initialized))
-
-    -- init() attempts automatic sign-in. Check the result asynchronously.
-    timer.performWithDelay(1000, function()
-        gpgs.isConnected(function(event)
-            if event and event.isConnected then
-                print("[GPGS] Automatic sign-in successful")
-            elseif event and event.isError then
-                logGpgsError("connection check", event)
-            else
-                print("[GPGS] Player is not automatically signed in")
-            end
-        end)
-    end)
-end
-
-initializeGooglePlayGames()
-
 -- Forward declare functions to avoid "nil value" scoping issues
 local resetGameOverTimer, triggerGameOver
 -- Resets and restarts the 5-second countdown
@@ -233,8 +135,10 @@ end
 
 -- Executes when 5 seconds pass without a pop
 function triggerGameOver()
+    if isGameOver then return end
     isGameOver = true
-    istouchable = false 
+    istouchable = false
+    submitScoreToGooglePlay(scorenumber)
     
     if scene.spawnTimer then timer.cancel(scene.spawnTimer) end
     if gameOverTimer then timer.cancel(gameOverTimer) end
@@ -272,6 +176,7 @@ function triggerGameOver()
                 time = 300,
                 alpha = 0,
                 onComplete = function()
+                    retryButton = nil
                     display.remove(gameOverGroup)
                     resetGame() -- Run your restart engine
                 end
@@ -283,7 +188,7 @@ function triggerGameOver()
     gameOverGroup:insert(retryButton)
 
     -- Create the visual UI button on your menu screen
-    leaderboardButton = widget.newButton({
+    local leaderboardButton = widget.newButton({
         label = "Leaderboards",
         font = "pixelgame.otf",
         fontSize = 16,
@@ -295,9 +200,9 @@ function triggerGameOver()
 
     -- Center it cleanly below your play button
     leaderboardButton.x = display.contentCenterX
-    leaderboardButton.y = 370
+    leaderboardButton.y = display.contentCenterY + 96
 
-    uiGroup:insert(leaderboardButton)
+    gameOverGroup:insert(leaderboardButton)
 
 end
 
@@ -316,14 +221,6 @@ function resetGame()
     if retryButton then
         display.remove(retryButton)
         retryButton = nil
-    end
-    if leaderboardButton then
-        transition.fadeOut(leaderboardButton, { 
-            time = 300, 
-            onComplete = function() 
-                leaderboardButton.isVisible = false 
-            end 
-        })
     end
 
     -- Reset core gameplay states
@@ -380,7 +277,6 @@ end
 
 
 
-local nextMilestone = 100  -- Tracks the next score milestone required for an update
 
 math.randomseed(os.time()) 
 
@@ -475,7 +371,6 @@ local function onObjectTouch(event)
         if scorenumber > highScoreVal then
             highScoreVal = scorenumber
             updateDatabase()
-            --submitScoreToGooglePlay(highScoreVal)
         end
         
         target:play()
@@ -536,18 +431,7 @@ function scene:create(event)
             transition.fadeOut(ev.target, { time=500 })
             transition.fadeOut(title, { time=500 })
             
-            -- HIDE LEADERBOARD ONCE PLAY IS TAPPED
-            transition.fadeOut(leaderboardButton, { time=500 })
-            
             resetGameOverTimer()
-            
-            if highScoreVal == 0 then
-                level = level + 1
-                highScoreVal = level
-                updateDatabase()
-                submitScoreToGooglePlay(highScoreVal)
-                highscoretext.text = 'high score : ' .. scorenumber
-            end
         end
     end
 })
@@ -639,38 +523,11 @@ function gameLoop()
     end 
     
     score.text = tostring(scorenumber) 
-    
-    if scorenumber > highScoreVal then 
-        highScoreVal = scorenumber 
-        updateDatabase() 
-        submitScoreToGooglePlay(highScoreVal)
-        --highscoretext.text = 'high score : ' .. scorenumber
-        --highscoretext.text = 'high score : ' .. highScoreVal
-    end
-
-     -- --- NEW MILESTONE HIGH SCORE LOGIC ---
-    if scorenumber >= nextMilestone then 
-        -- If current score beats the overall database record, update it
-        if scorenumber > highScoreVal then
-            highScoreVal = scorenumber 
-            updateDatabase() 
-            submitScoreToGooglePlay(highScoreVal)
-            --highscoretext.text = 'high score : ' .. highScoreVal
-        end
-        
-        -- Advance to the next milestone (+200 points)
-        nextMilestone = nextMilestone + 200 
-    end 
 end 
 
 function scene:show(event)
     local phase = event.phase
     if phase == "will" then
-        -- ENSURE LEADERBOARD IS FULLY VISIBLE BEFORE GAME START
-        if leaderboardButton then
-            leaderboardButton.isVisible = true
-            leaderboardButton.alpha = 1
-        end
         if title then
             title.isVisible = true
             title.alpha = 1
