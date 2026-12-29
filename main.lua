@@ -16,17 +16,6 @@ local centerX = display.contentCenterX
 local centerY = display.contentCenterY
 
 -----------------------------------------------------------------------------------------
--- Google Play Games Services
------------------------------------------------------------------------------------------
-local gpgs = nil
-
-if system.getInfo("platform") == "android" then
-    pcall(function()
-        gpgs = require("plugin.gpgs3")
-    end)
-end
-
------------------------------------------------------------------------------------------
 -- Resources
 -----------------------------------------------------------------------------------------
 local startupSound = audio.loadSound("startupsound.mp3")
@@ -41,48 +30,6 @@ local sceneTimer = nil
 -----------------------------------------------------------------------------------------
 local gotoScene
 local onSystemEvent
-local gpgsListener
-
------------------------------------------------------------------------------------------
--- Google Play Games Listener
------------------------------------------------------------------------------------------
-gpgsListener = function(event)
-
-    if not event then
-        return
-    end
-
-    print("GPGS EVENT:", event.name)
-
-    -------------------------------------------------------------------------
-    -- Initialization
-    -------------------------------------------------------------------------
-    if event.name == "init" then
-
-        if event.isError then
-            print("GPGS INIT FAILED")
-        else
-            print("GPGS INIT SUCCESS")
-
-            gpgs.login({
-                userInitiated = false,
-                listener = gpgsListener
-            })
-        end
-
-    -------------------------------------------------------------------------
-    -- Login
-    -------------------------------------------------------------------------
-    elseif event.name == "login" then
-
-        if event.isError then
-            print("GPGS LOGIN FAILED")
-        else
-            print("GPGS LOGIN SUCCESS")
-        end
-    end
-end
-
 -----------------------------------------------------------------------------------------
 -- Database Initialization
 -----------------------------------------------------------------------------------------
@@ -332,21 +279,6 @@ onSystemEvent = function(event)
         if not textGroup then
 
             composer.gotoScene("menu")
-
-        elseif gpgs then
-
-            gpgs.isConnected(function(connectionEvent)
-
-                if not connectionEvent.isConnected then
-
-                    print("RECONNECTING GPGS")
-
-                    gpgs.login({
-                        userInitiated = false,
-                        listener = gpgsListener
-                    })
-                end
-            end)
         end
     end
 end
@@ -356,18 +288,20 @@ end
 -----------------------------------------------------------------------------------------
 initializeDatabase()
 
------------------------------------------------------------------------------------------
--- Initialize Google Play Games
------------------------------------------------------------------------------------------
-if gpgs then
-
-    print("INITIALIZING GOOGLE PLAY GAMES")
-
-    gpgs.init(gpgsListener)
-
-else
-
-    print("GPGS NOT AVAILABLE (SIMULATOR / IOS)")
+-- Initialize once. The v3 plugin starts automatic sign-in during init.
+if system.getInfo("platform") == "android" and system.getInfo("environment") == "device" then
+    local ok, result = pcall(function()
+        local games = require("plugin.gpgs.v3")
+        if games.init() == false then
+            error("Play Games initialization failed")
+        end
+        return games
+    end)
+    if ok then
+        composer.setVariable("playGames", result)
+    else
+        print("[GPGS] Continuing with local scores:", result)
+    end
 end
 
 -----------------------------------------------------------------------------------------
